@@ -34,6 +34,7 @@ export function ChattrConnector({ chatHandleRef }: ChattrConnectorProps = {}) {
     token,
     setToken,
     handleConnect,
+    handleAutoConnect,
     handleDisconnect,
     handleSendMessage,
     canConnect,
@@ -57,21 +58,40 @@ export function ChattrConnector({ chatHandleRef }: ChattrConnectorProps = {}) {
         }}
       >
         {connState === 'disconnected' && (
-          <button
-            onClick={() => setShowPanel(!showPanel)}
-            style={{
-              padding: '4px 10px',
-              fontSize: '20px',
-              color: 'rgba(255, 255, 255, 0.7)',
-              background: 'var(--pixel-bg)',
-              border: '2px solid var(--pixel-border)',
-              borderRadius: 0,
-              cursor: 'pointer',
-              boxShadow: 'var(--pixel-shadow)',
-            }}
-          >
-            Connect AgentChattr
-          </button>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <button
+              onClick={handleAutoConnect}
+              style={{
+                padding: '4px 10px',
+                fontSize: '20px',
+                color: 'rgba(255, 255, 255, 0.7)',
+                background: 'var(--pixel-bg)',
+                border: '2px solid var(--pixel-border)',
+                borderRadius: 0,
+                cursor: 'pointer',
+                boxShadow: 'var(--pixel-shadow)',
+              }}
+              title="Auto-connect (fetches token automatically)"
+            >
+              Connect AgentChattr
+            </button>
+            <button
+              onClick={() => setShowPanel(!showPanel)}
+              style={{
+                padding: '4px 10px',
+                fontSize: '20px',
+                color: 'rgba(255, 255, 255, 0.5)',
+                background: 'var(--pixel-bg)',
+                border: '2px solid var(--pixel-border)',
+                borderRadius: 0,
+                cursor: 'pointer',
+                boxShadow: 'var(--pixel-shadow)',
+              }}
+              title="Manual connection (enter host and token)"
+            >
+              ⚙
+            </button>
+          </div>
         )}
 
         {connState === 'connecting' && (
@@ -100,6 +120,21 @@ export function ChattrConnector({ chatHandleRef }: ChattrConnectorProps = {}) {
               }}
             />
             Connecting...
+            <button
+              onClick={handleDisconnect}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#cca700',
+                cursor: 'pointer',
+                padding: '0 4px',
+                fontSize: '20px',
+                lineHeight: 1,
+              }}
+              title="Cancel"
+            >
+              ×
+            </button>
           </div>
         )}
 

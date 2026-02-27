@@ -20,6 +20,23 @@ const DEFAULT_PORT = '8300'
 
 export type ConnState = 'disconnected' | 'connecting' | 'connected' | 'error'
 
+/**
+ * Fetch the session token from AgentChattr's HTML page.
+ * AgentChattr injects `window.__SESSION_TOKEN__="..."` into its index.html,
+ * so we can scrape it without manual copy-paste.
+ */
+async function fetchTokenFromServer(host: string): Promise<string | null> {
+  try {
+    const res = await fetch(`http://${host}/`)
+    if (!res.ok) return null
+    const html = await res.text()
+    const match = html.match(/__SESSION_TOKEN__\s*=\s*"([^"]+)"/)
+    return match ? match[1] : null
+  } catch {
+    return null
+  }
+}
+
 export function useChattrConnection() {
   const bridge = useBridge()
   const adapterRef = useRef<AgentChattrAdapter | null>(null)
@@ -137,6 +154,67 @@ export function useChattrConnection() {
     }
   }, [])
 
+  /** Auto-fetch token from AgentChattr and connect in one step. */
+  const handleAutoConnect = useCallback(async () => {
+    if (!bridge.injectMessage) return
+    setConnState('connecting')
+    const freshToken = await fetchTokenFromServer(host)
+    if (freshToken) {
+      setToken(freshToken)
+      // handleConnect uses the token state, but setState is async.
+      // Build the adapter directly with the fresh token.
+      localStorage.setItem(STORAGE_KEY_URL, `ws://${host}`)
+      localStorage.setItem(STORAGE_KEY_TOKEN, freshToken)
+
+      if (adapterRef.current) adapterRef.current.disconnect()
+
+      const wsUrl = `ws://${host}/ws?token=${encodeURIComponent(freshToken)}`
+      const adapter = new AgentChattrAdapter({
+        wsUrl,
+        bridge,
+        onConnectionChange: (connected) => {
+          if (connected) {
+            setConnState('connected')
+            setConnError(null)
+            failCountRef.current = 0
+            setTimeout(() => setAgentNames(adapter.getAgentNames()), 500)
+          } else {
+            failCountRef.current++
+            if (failCountRef.current >= 3) {
+              setConnState('error')
+              setConnError(`Unable to reach ${host}`)
+            } else {
+              setConnState('connecting')
+            }
+          }
+        },
+        onChatMessage: (msg) => {
+          setChatMessages((prev) => {
+            const next = [...prev, msg]
+            return next.length > 200 ? next.slice(-200) : next
+          })
+          setAgentNames(adapter.getAgentNames())
+          if (msg.msgType === 'chat') {
+            playDoneSound()
+            if (!chatPanelOpenRef.current) setUnreadCount((n) => n + 1)
+          }
+        },
+      })
+      adapterRef.current = adapter
+      setConnError(null)
+      failCountRef.current = 0
+      setShowPanel(false)
+      setChatMessages([])
+      setUnreadCount(0)
+      localStorage.setItem(STORAGE_KEY_AUTOCONNECT, 'true')
+      adapter.connect()
+    } else {
+      // Could not fetch token — fall back to manual entry
+      setConnState('disconnected')
+      setShowPanel(true)
+    }
+  }, [bridge, host])
+
   // Auto-connect on page load if previously connected
   const autoConnectAttempted = useRef(false)
   useEffect(() => {
@@ -144,13 +222,12 @@ export function useChattrConnection() {
     autoConnectAttempted.current = true
     if (!bridge.injectMessage) return
     const shouldAutoConnect = localStorage.getItem(STORAGE_KEY_AUTOCONNECT) === 'true'
-    const savedUrl = localStorage.getItem(STORAGE_KEY_URL)
-    const savedToken = localStorage.getItem(STORAGE_KEY_TOKEN)
-    if (shouldAutoConnect && savedUrl && savedToken) {
-      // Trigger connection with saved settings
-      handleConnect()
+    const savedHost = localStorage.getItem(STORAGE_KEY_URL)
+    if (shouldAutoConnect && savedHost) {
+      // Fetch fresh token from server instead of using stale saved token
+      handleAutoConnect()
     }
-  }, [bridge, handleConnect])
+  }, [bridge, handleAutoConnect])
 
   /** Whether the bridge supports connection (standalone mode) */
   const canConnect = !!bridge.injectMessage
@@ -170,6 +247,7 @@ export function useChattrConnection() {
     token,
     setToken,
     handleConnect,
+    handleAutoConnect,
     handleDisconnect,
     handleSendMessage,
     canConnect,

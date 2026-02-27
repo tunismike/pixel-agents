@@ -99,6 +99,8 @@ export const NOTIFICATION_VOLUME = 0.14
 // ── Game Logic ───────────────────────────────────────────────
 export const MAX_DELTA_TIME_SEC = 0.1
 export const WAITING_BUBBLE_DURATION_SEC = 2.0
+export const SPEAKING_BUBBLE_DURATION_SEC = 4.0
+export const SPEAKING_BUBBLE_MAX_CHARS = 30
 export const DISMISS_BUBBLE_FAST_FADE_SEC = 0.3
 export const INACTIVE_SEAT_TIMER_MIN_SEC = 3.0
 export const INACTIVE_SEAT_TIMER_RANGE_SEC = 2.0

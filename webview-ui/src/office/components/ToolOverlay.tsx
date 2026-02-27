@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import type { ToolActivity } from '../types.js'
 import type { OfficeState } from '../engine/officeState.js'
-import type { SubagentCharacter } from '../../hooks/useExtensionMessages.js'
+import type { SubagentCharacter, AgentMetaInfo } from '../../hooks/useExtensionMessages.js'
 import { TILE_SIZE, CharacterState } from '../types.js'
 import { TOOL_OVERLAY_VERTICAL_OFFSET, CHARACTER_SITTING_OFFSET_PX } from '../../constants.js'
 
@@ -9,6 +9,7 @@ interface ToolOverlayProps {
   officeState: OfficeState
   agents: number[]
   agentTools: Record<number, ToolActivity[]>
+  agentMetas: Record<number, AgentMetaInfo>
   subagentCharacters: SubagentCharacter[]
   containerRef: React.RefObject<HTMLDivElement | null>
   zoom: number
@@ -40,10 +41,40 @@ function getActivityText(
   return 'Idle'
 }
 
+/** Compact name label shown above non-hovered/non-selected agents. */
+function AgentNameTag({ name, accentColor, isSub }: { name: string; accentColor: string | null; isSub: boolean }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 4,
+        background: 'rgba(30,30,46,0.75)',
+        borderLeft: accentColor ? `3px solid ${accentColor}` : undefined,
+        border: accentColor ? undefined : '1px solid rgba(74,74,106,0.5)',
+        borderRadius: 0,
+        padding: '1px 5px',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      <span
+        style={{
+          fontSize: isSub ? '16px' : '18px',
+          fontStyle: isSub ? 'italic' : undefined,
+          color: 'var(--vscode-foreground, rgba(255, 255, 255, 0.8))',
+        }}
+      >
+        {name}
+      </span>
+    </div>
+  )
+}
+
 export function ToolOverlay({
   officeState,
   agents,
   agentTools,
+  agentMetas,
   subagentCharacters,
   containerRef,
   zoom,
@@ -88,16 +119,41 @@ export function ToolOverlay({
         const isSelected = selectedId === id
         const isHovered = hoveredId === id
         const isSub = ch.isSubagent
-
-        // Only show for hovered or selected agents
-        if (!isSelected && !isHovered) return null
+        const meta = agentMetas[id]
 
         // Position above character
         const sittingOffset = ch.state === CharacterState.TYPE ? CHARACTER_SITTING_OFFSET_PX : 0
         const screenX = (deviceOffsetX + ch.x * zoom) / dpr
         const screenY = (deviceOffsetY + (ch.y + sittingOffset - TOOL_OVERLAY_VERTICAL_OFFSET) * zoom) / dpr
 
-        // Get activity text
+        // Agent display name
+        const agentName = meta?.label ?? (isSub
+          ? subagentCharacters.find((s) => s.id === id)?.label ?? 'Subtask'
+          : `Agent #${id}`)
+
+        // Agent accent color from AgentChattr config
+        const accentColor = meta?.color ?? null
+
+        // For non-hovered/non-selected agents, show a compact name label
+        if (!isSelected && !isHovered) {
+          return (
+            <div
+              key={id}
+              style={{
+                position: 'absolute',
+                left: screenX,
+                top: screenY - 10,
+                transform: 'translateX(-50%)',
+                pointerEvents: 'none',
+                zIndex: 'var(--pixel-overlay-z)',
+              }}
+            >
+              <AgentNameTag name={agentName} accentColor={accentColor} isSub={isSub} />
+            </div>
+          )
+        }
+
+        // Get activity text for hovered/selected
         const subHasPermission = isSub && ch.bubbleType === 'permission'
         let activityText: string
         if (isSub) {
@@ -139,15 +195,30 @@ export function ToolOverlay({
               zIndex: isSelected ? 'var(--pixel-overlay-selected-z)' : 'var(--pixel-overlay-z)',
             }}
           >
+            {/* Agent name */}
+            <div
+              style={{
+                fontSize: isSub ? '16px' : '18px',
+                fontStyle: isSub ? 'italic' : undefined,
+                color: accentColor ?? 'var(--vscode-foreground, rgba(255, 255, 255, 0.8))',
+                fontWeight: 'bold',
+                marginBottom: 2,
+                textShadow: '1px 1px 0 #0a0a14',
+              }}
+            >
+              {agentName}
+            </div>
+            {/* Activity bar */}
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: 5,
                 background: 'var(--pixel-bg)',
+                borderLeft: accentColor ? `3px solid ${accentColor}` : undefined,
                 border: isSelected
-                  ? '2px solid var(--pixel-border-light)'
-                  : '2px solid var(--pixel-border)',
+                  ? `2px solid ${accentColor ?? 'var(--pixel-border-light)'}`
+                  : `2px solid ${accentColor ? accentColor + '80' : 'var(--pixel-border)'}`,
                 borderRadius: 0,
                 padding: isSelected ? '3px 6px 3px 8px' : '3px 8px',
                 boxShadow: 'var(--pixel-shadow)',
@@ -171,7 +242,7 @@ export function ToolOverlay({
                 style={{
                   fontSize: isSub ? '20px' : '22px',
                   fontStyle: isSub ? 'italic' : undefined,
-                  color: 'var(--vscode-foreground)',
+                  color: 'var(--vscode-foreground, rgba(255, 255, 255, 0.8))',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                 }}

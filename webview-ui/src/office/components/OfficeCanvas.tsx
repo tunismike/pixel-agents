@@ -8,7 +8,7 @@ import { TILE_SIZE, EditTool } from '../types.js'
 import { CAMERA_FOLLOW_LERP, CAMERA_FOLLOW_SNAP_THRESHOLD, ZOOM_MIN, ZOOM_MAX, ZOOM_SCROLL_THRESHOLD, PAN_MARGIN_FRACTION } from '../../constants.js'
 import { getCatalogEntry, isRotatable } from '../layout/furnitureCatalog.js'
 import { canPlaceFurniture, getWallPlacementRow } from '../editor/editorActions.js'
-import { vscode } from '../../vscodeApi.js'
+import { useBridge } from '../../bridge/BridgeContext.js'
 import { unlockAudio } from '../../notificationSound.js'
 
 interface OfficeCanvasProps {
@@ -29,6 +29,7 @@ interface OfficeCanvasProps {
 }
 
 export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, onEditorTileAction, onEditorEraseAction, onEditorSelectionChange, onDeleteSelected, onRotateSelected, onDragMove, editorTick: _editorTick, zoom, onZoomChange, panRef }: OfficeCanvasProps) {
+  const bridge = useBridge()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const offsetRef = useRef({ x: 0, y: 0 })
@@ -590,7 +591,7 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
                     if (ch.isSubagent) continue
                     seats[ch.id] = { palette: ch.palette, seatId: ch.seatId }
                   }
-                  vscode.postMessage({ type: 'saveAgentSeats', seats })
+                  bridge.postMessage({ type: 'saveAgentSeats', seats })
                   return
                 }
               }

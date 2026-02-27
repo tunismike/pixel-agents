@@ -6,7 +6,7 @@ import { EditorToolbar } from './office/editor/EditorToolbar.js'
 import { EditorState } from './office/editor/editorState.js'
 import { EditTool } from './office/types.js'
 import { isRotatable } from './office/layout/furnitureCatalog.js'
-import { vscode } from './vscodeApi.js'
+import { useBridge } from './bridge/BridgeContext.js'
 import { useExtensionMessages } from './hooks/useExtensionMessages.js'
 import { PULSE_ANIMATION_DURATION_SEC } from './constants.js'
 import { useEditorActions } from './hooks/useEditorActions.js'
@@ -14,6 +14,10 @@ import { useEditorKeyboard } from './hooks/useEditorKeyboard.js'
 import { ZoomControls } from './components/ZoomControls.js'
 import { BottomToolbar } from './components/BottomToolbar.js'
 import { DebugView } from './components/DebugView.js'
+import { ChattrConnector } from './components/ChattrConnector.js'
+import type { ChatPanelHandle } from './components/ChatPanel.js'
+import { ConnectedAgentsPanel } from './components/ConnectedAgentsPanel.js'
+import { ChattrErrorBoundary } from './components/ChattrErrorBoundary.js'
 
 // Game state lives outside React — updated imperatively by message handlers
 const officeStateRef = { current: null as OfficeState | null }
@@ -117,21 +121,23 @@ function EditActionBar({ editor, editorState: es }: { editor: ReturnType<typeof 
 }
 
 function App() {
+  const bridge = useBridge()
   const editor = useEditorActions(getOfficeState, editorState)
 
   const isEditDirty = useCallback(() => editor.isEditMode && editor.isDirty, [editor.isEditMode, editor.isDirty])
 
-  const { agents, selectedAgent, agentTools, agentStatuses, subagentTools, subagentCharacters, layoutReady, loadedAssets } = useExtensionMessages(getOfficeState, editor.setLastSavedLayout, isEditDirty)
+  const { agents, selectedAgent, agentTools, agentStatuses, agentMetas, subagentTools, subagentCharacters, layoutReady, loadedAssets } = useExtensionMessages(getOfficeState, editor.setLastSavedLayout, isEditDirty)
 
   const [isDebugMode, setIsDebugMode] = useState(false)
 
   const handleToggleDebugMode = useCallback(() => setIsDebugMode((prev) => !prev), [])
 
   const handleSelectAgent = useCallback((id: number) => {
-    vscode.postMessage({ type: 'focusAgent', id })
-  }, [])
+    bridge.postMessage({ type: 'focusAgent', id })
+  }, [bridge])
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const chatHandleRef = useRef<ChatPanelHandle | null>(null)
 
   const [editorTickForKeyboard, setEditorTickForKeyboard] = useState(0)
   useEditorKeyboard(
@@ -147,16 +153,42 @@ function App() {
   )
 
   const handleCloseAgent = useCallback((id: number) => {
-    vscode.postMessage({ type: 'closeAgent', id })
-  }, [])
+    bridge.postMessage({ type: 'closeAgent', id })
+  }, [bridge])
+
+  const handleFocusAgentOnCanvas = useCallback((id: number) => {
+    const os = getOfficeState()
+    const ch = os.characters.get(id)
+    if (!ch) return
+    // Center the camera pan on this character
+    // Pan offset is relative to map center, so we need to compute the offset
+    // that would place the character at screen center
+    const layout = os.getLayout()
+    const mapCenterX = (layout.cols * 16 * editor.zoom) / 2
+    const mapCenterY = (layout.rows * 16 * editor.zoom) / 2
+    const charScreenX = ch.x * editor.zoom
+    const charScreenY = ch.y * editor.zoom
+    editor.panRef.current = {
+      x: mapCenterX - charScreenX,
+      y: mapCenterY - charScreenY,
+    }
+  }, [editor.zoom, editor.panRef])
 
   const handleClick = useCallback((agentId: number) => {
     // If clicked agent is a sub-agent, focus the parent's terminal instead
     const os = getOfficeState()
     const meta = os.subagentMeta.get(agentId)
     const focusId = meta ? meta.parentAgentId : agentId
-    vscode.postMessage({ type: 'focusAgent', id: focusId })
-  }, [])
+    bridge.postMessage({ type: 'focusAgent', id: focusId })
+
+    // In standalone mode: also insert @mention into the chat input
+    if (bridge.injectMessage && chatHandleRef.current) {
+      const agentMeta = agentMetas[agentId]
+      if (agentMeta) {
+        chatHandleRef.current.appendMention(agentMeta.name)
+      }
+    }
+  }, [bridge, agentMetas])
 
   const officeState = getOfficeState()
 
@@ -177,7 +209,7 @@ function App() {
 
   if (!layoutReady) {
     return (
-      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--vscode-foreground)' }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--vscode-foreground, rgba(255, 255, 255, 0.8))' }}>
         Loading...
       </div>
     )
@@ -222,6 +254,16 @@ function App() {
           zIndex: 40,
         }}
       />
+
+      <ChattrErrorBoundary>
+        <ChattrConnector chatHandleRef={chatHandleRef} />
+        <ConnectedAgentsPanel
+          agents={agents}
+          agentMetas={agentMetas}
+          agentStatuses={agentStatuses}
+          onFocusAgent={handleFocusAgentOnCanvas}
+        />
+      </ChattrErrorBoundary>
 
       <BottomToolbar
         isEditMode={editor.isEditMode}
@@ -288,6 +330,7 @@ function App() {
         officeState={officeState}
         agents={agents}
         agentTools={agentTools}
+        agentMetas={agentMetas}
         subagentCharacters={subagentCharacters}
         containerRef={containerRef}
         zoom={editor.zoom}

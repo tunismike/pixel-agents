@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { vscode } from '../vscodeApi.js'
+import { useBridge } from '../bridge/BridgeContext.js'
 import { isSoundEnabled, setSoundEnabled } from '../notificationSound.js'
 
 interface SettingsModalProps {
@@ -25,6 +25,7 @@ const menuItemBase: React.CSSProperties = {
 }
 
 export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode }: SettingsModalProps) {
+  const bridge = useBridge()
   const [hovered, setHovered] = useState<string | null>(null)
   const [soundLocal, setSoundLocal] = useState(isSoundEnabled)
 
@@ -94,7 +95,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
         {/* Menu items */}
         <button
           onClick={() => {
-            vscode.postMessage({ type: 'openSessionsFolder' })
+            bridge.postMessage({ type: 'openSessionsFolder' })
             onClose()
           }}
           onMouseEnter={() => setHovered('sessions')}
@@ -108,7 +109,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
         </button>
         <button
           onClick={() => {
-            vscode.postMessage({ type: 'exportLayout' })
+            bridge.postMessage({ type: 'exportLayout' })
             onClose()
           }}
           onMouseEnter={() => setHovered('export')}
@@ -122,7 +123,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
         </button>
         <button
           onClick={() => {
-            vscode.postMessage({ type: 'importLayout' })
+            bridge.postMessage({ type: 'importLayout' })
             onClose()
           }}
           onMouseEnter={() => setHovered('import')}
@@ -139,7 +140,7 @@ export function SettingsModal({ isOpen, onClose, isDebugMode, onToggleDebugMode 
             const newVal = !isSoundEnabled()
             setSoundEnabled(newVal)
             setSoundLocal(newVal)
-            vscode.postMessage({ type: 'setSoundEnabled', enabled: newVal })
+            bridge.postMessage({ type: 'setSoundEnabled', enabled: newVal })
           }}
           onMouseEnter={() => setHovered('sound')}
           onMouseLeave={() => setHovered(null)}

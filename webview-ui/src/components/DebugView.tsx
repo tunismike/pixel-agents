@@ -1,5 +1,5 @@
 import type { ToolActivity } from '../office/types.js'
-import { vscode } from '../vscodeApi.js'
+import { useBridge } from '../bridge/BridgeContext.js'
 
 interface DebugViewProps {
   agents: number[]
@@ -58,6 +58,7 @@ export function DebugView({
   subagentTools,
   onSelectAgent,
 }: DebugViewProps) {
+  const bridge = useBridge()
   const renderAgentCard = (id: number) => {
     const isSelected = selectedAgent === id
     const tools = agentTools[id] || []
@@ -89,7 +90,7 @@ export function DebugView({
             Agent #{id}
           </button>
           <button
-            onClick={() => vscode.postMessage({ type: 'closeAgent', id })}
+            onClick={() => bridge.postMessage({ type: 'closeAgent', id })}
             style={{
               borderRadius: 0,
               padding: '6px 8px',
@@ -164,7 +165,7 @@ export function DebugView({
         left: 0,
         width: '100%',
         height: '100%',
-        background: 'var(--vscode-editor-background)',
+        background: 'var(--vscode-editor-background, #1e1e2e)',
         zIndex: DEBUG_Z,
         overflow: 'auto',
       }}

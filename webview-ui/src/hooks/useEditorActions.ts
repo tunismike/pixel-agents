@@ -8,7 +8,7 @@ import { paintTile, placeFurniture, removeFurniture, moveFurniture, rotateFurnit
 import type { ExpandDirection } from '../office/editor/editorActions.js'
 import { getCatalogEntry, getRotatedType, getToggledType } from '../office/layout/furnitureCatalog.js'
 import { defaultZoom } from '../office/toolUtils.js'
-import { vscode } from '../vscodeApi.js'
+import { useBridge } from '../bridge/BridgeContext.js'
 import { LAYOUT_SAVE_DEBOUNCE_MS, ZOOM_MIN, ZOOM_MAX } from '../constants.js'
 
 export interface EditorActions {
@@ -45,6 +45,7 @@ export function useEditorActions(
   getOfficeState: () => OfficeState,
   editorState: EditorState,
 ): EditorActions {
+  const bridge = useBridge()
   const [isEditMode, setIsEditMode] = useState(false)
   const [editorTick, setEditorTick] = useState(0)
   const [isDirty, setIsDirty] = useState(false)
@@ -62,9 +63,9 @@ export function useEditorActions(
   const saveLayout = useCallback((layout: OfficeLayout) => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
     saveTimerRef.current = setTimeout(() => {
-      vscode.postMessage({ type: 'saveLayout', layout })
+      bridge.postMessage({ type: 'saveLayout', layout })
     }, LAYOUT_SAVE_DEBOUNCE_MS)
-  }, [])
+  }, [bridge])
 
   // Apply a layout edit: push undo, clear redo, rebuild state, save, mark dirty
   const applyEdit = useCallback((newLayout: OfficeLayout) => {
@@ -79,8 +80,8 @@ export function useEditorActions(
   }, [getOfficeState, editorState, saveLayout])
 
   const handleOpenClaude = useCallback(() => {
-    vscode.postMessage({ type: 'openClaude' })
-  }, [])
+    bridge.postMessage({ type: 'openClaude' })
+  }, [bridge])
 
   const handleToggleEditMode = useCallback(() => {
     setIsEditMode((prev) => {
@@ -303,10 +304,10 @@ export function useEditorActions(
     const os = getOfficeState()
     const layout = os.getLayout()
     lastSavedLayoutRef.current = structuredClone(layout)
-    vscode.postMessage({ type: 'saveLayout', layout })
+    bridge.postMessage({ type: 'saveLayout', layout })
     editorState.isDirty = false
     setIsDirty(false)
-  }, [getOfficeState, editorState])
+  }, [getOfficeState, editorState, bridge])
 
   // Notify React that imperative editor selection changed (e.g., from OfficeCanvas mouseUp)
   const handleEditorSelectionChange = useCallback(() => {

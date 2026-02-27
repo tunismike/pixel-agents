@@ -457,29 +457,104 @@ export function renderBubbles(
   for (const ch of characters) {
     if (!ch.bubbleType) continue
 
-    const sprite = ch.bubbleType === 'permission'
-      ? BUBBLE_PERMISSION_SPRITE
-      : BUBBLE_WAITING_SPRITE
-
-    // Compute opacity: permission = full, waiting = fade in last 0.5s
+    // Compute opacity: permission = full, waiting/speaking = fade in last 0.5s
     let alpha = 1.0
-    if (ch.bubbleType === 'waiting' && ch.bubbleTimer < BUBBLE_FADE_DURATION_SEC) {
+    if ((ch.bubbleType === 'waiting' || ch.bubbleType === 'speaking') && ch.bubbleTimer < BUBBLE_FADE_DURATION_SEC) {
       alpha = ch.bubbleTimer / BUBBLE_FADE_DURATION_SEC
     }
 
-    const cached = getCachedSprite(sprite, zoom)
-    // Position: centered above the character's head
-    // Character is anchored bottom-center at (ch.x, ch.y), sprite is 16x24
-    // Place bubble above head with a small gap; follow sitting offset
     const sittingOff = ch.state === CharacterState.TYPE ? BUBBLE_SITTING_OFFSET_PX : 0
-    const bubbleX = Math.round(offsetX + ch.x * zoom - cached.width / 2)
-    const bubbleY = Math.round(offsetY + (ch.y + sittingOff - BUBBLE_VERTICAL_OFFSET_PX) * zoom - cached.height - 1 * zoom)
 
-    ctx.save()
-    if (alpha < 1.0) ctx.globalAlpha = alpha
-    ctx.drawImage(cached, bubbleX, bubbleY)
-    ctx.restore()
+    if (ch.bubbleType === 'speaking' && ch.bubbleText) {
+      // Draw a canvas-rendered text speech bubble
+      renderSpeechBubble(ctx, ch, offsetX, offsetY, zoom, sittingOff, alpha)
+    } else {
+      // Draw sprite-based bubble (permission / waiting)
+      const sprite = ch.bubbleType === 'permission'
+        ? BUBBLE_PERMISSION_SPRITE
+        : BUBBLE_WAITING_SPRITE
+
+      const cached = getCachedSprite(sprite, zoom)
+      const bubbleX = Math.round(offsetX + ch.x * zoom - cached.width / 2)
+      const bubbleY = Math.round(offsetY + (ch.y + sittingOff - BUBBLE_VERTICAL_OFFSET_PX) * zoom - cached.height - 1 * zoom)
+
+      ctx.save()
+      if (alpha < 1.0) ctx.globalAlpha = alpha
+      ctx.drawImage(cached, bubbleX, bubbleY)
+      ctx.restore()
+    }
   }
+}
+
+/** Draw a pixel-art-style text speech bubble using canvas primitives. */
+function renderSpeechBubble(
+  ctx: CanvasRenderingContext2D,
+  ch: Character,
+  offsetX: number,
+  offsetY: number,
+  zoom: number,
+  sittingOff: number,
+  alpha: number,
+): void {
+  const text = ch.bubbleText || ''
+  const fontSize = Math.max(8, Math.round(6 * zoom))
+
+  ctx.save()
+  if (alpha < 1.0) ctx.globalAlpha = alpha
+
+  // Measure text
+  ctx.font = `bold ${fontSize}px monospace`
+  const metrics = ctx.measureText(text)
+  const textWidth = metrics.width
+  const textHeight = fontSize
+
+  // Bubble dimensions
+  const padX = Math.round(4 * zoom)
+  const padY = Math.round(3 * zoom)
+  const bubbleW = textWidth + padX * 2
+  const bubbleH = textHeight + padY * 2
+  const tailH = Math.round(4 * zoom)
+
+  // Position: centered above head
+  const anchorX = offsetX + ch.x * zoom
+  const anchorY = offsetY + (ch.y + sittingOff - BUBBLE_VERTICAL_OFFSET_PX) * zoom
+
+  const bx = Math.round(anchorX - bubbleW / 2)
+  const by = Math.round(anchorY - bubbleH - tailH)
+
+  // Draw bubble background
+  ctx.fillStyle = '#EEEEFF'
+  ctx.strokeStyle = '#555566'
+  ctx.lineWidth = Math.max(1, Math.round(zoom))
+  ctx.fillRect(bx, by, bubbleW, bubbleH)
+  ctx.strokeRect(bx, by, bubbleW, bubbleH)
+
+  // Draw tail (small triangle pointing down)
+  const tailX = Math.round(anchorX)
+  ctx.beginPath()
+  ctx.moveTo(tailX - Math.round(3 * zoom), by + bubbleH)
+  ctx.lineTo(tailX, by + bubbleH + tailH)
+  ctx.lineTo(tailX + Math.round(3 * zoom), by + bubbleH)
+  ctx.closePath()
+  ctx.fill()
+  // Tail outline edges
+  ctx.strokeStyle = '#555566'
+  ctx.beginPath()
+  ctx.moveTo(tailX - Math.round(3 * zoom), by + bubbleH)
+  ctx.lineTo(tailX, by + bubbleH + tailH)
+  ctx.lineTo(tailX + Math.round(3 * zoom), by + bubbleH)
+  ctx.stroke()
+  // Cover the bottom border under the tail
+  ctx.fillStyle = '#EEEEFF'
+  ctx.fillRect(tailX - Math.round(3 * zoom) + 1, by + bubbleH - 1, Math.round(6 * zoom) - 2, Math.max(2, Math.round(zoom) + 1))
+
+  // Draw text
+  ctx.fillStyle = '#333344'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, Math.round(anchorX), by + bubbleH / 2)
+
+  ctx.restore()
 }
 
 export interface ButtonBounds {

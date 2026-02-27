@@ -4,6 +4,8 @@ import {
   HUE_SHIFT_MIN_DEG,
   HUE_SHIFT_RANGE_DEG,
   WAITING_BUBBLE_DURATION_SEC,
+  SPEAKING_BUBBLE_DURATION_SEC,
+  SPEAKING_BUBBLE_MAX_CHARS,
   DISMISS_BUBBLE_FAST_FADE_SEC,
   INACTIVE_SEAT_TIMER_MIN_SEC,
   INACTIVE_SEAT_TIMER_RANGE_SEC,
@@ -597,16 +599,57 @@ export class OfficeState {
     }
   }
 
-  /** Dismiss bubble on click — permission: instant, waiting: quick fade */
+  /** Dismiss bubble on click — permission: instant, waiting/speaking: quick fade */
   dismissBubble(id: number): void {
     const ch = this.characters.get(id)
     if (!ch || !ch.bubbleType) return
     if (ch.bubbleType === 'permission') {
       ch.bubbleType = null
       ch.bubbleTimer = 0
-    } else if (ch.bubbleType === 'waiting') {
+    } else if (ch.bubbleType === 'waiting' || ch.bubbleType === 'speaking') {
       // Trigger immediate fade (0.3s remaining)
       ch.bubbleTimer = Math.min(ch.bubbleTimer, DISMISS_BUBBLE_FAST_FADE_SEC)
+    }
+  }
+
+  /** Show a text speech bubble above an agent's head. Auto-expires after durationSec. */
+  showSpeakingBubble(id: number, text: string, durationSec?: number): void {
+    const ch = this.characters.get(id)
+    if (!ch) return
+    ch.bubbleType = 'speaking'
+    ch.bubbleText = text.length > SPEAKING_BUBBLE_MAX_CHARS
+      ? text.slice(0, SPEAKING_BUBBLE_MAX_CHARS - 1) + '\u2026'
+      : text
+    ch.bubbleTimer = durationSec ?? SPEAKING_BUBBLE_DURATION_SEC
+  }
+
+  /** Walk one agent toward another (for @mention interactions). */
+  mentionWalk(fromId: number, toId: number): void {
+    const from = this.characters.get(fromId)
+    const to = this.characters.get(toId)
+    if (!from || !to) return
+    // Find a walkable tile adjacent to the target
+    const targetCol = to.tileCol
+    const targetRow = to.tileRow
+    const adjacentTiles = [
+      { col: targetCol - 1, row: targetRow },
+      { col: targetCol + 1, row: targetRow },
+      { col: targetCol, row: targetRow - 1 },
+      { col: targetCol, row: targetRow + 1 },
+    ]
+    // Pick the first adjacent tile that is walkable and has a path
+    for (const adj of adjacentTiles) {
+      if (adj.col < 0 || adj.row < 0) continue
+      if (adj.col >= this.tileMap[0]?.length || adj.row >= this.tileMap.length) continue
+      const path = findPath(from.tileCol, from.tileRow, adj.col, adj.row, this.tileMap, this.blockedTiles)
+      if (path.length > 0) {
+        from.path = path
+        from.moveProgress = 0
+        from.state = CharacterState.WALK
+        from.frame = 0
+        from.frameTimer = 0
+        return
+      }
     }
   }
 
@@ -635,12 +678,13 @@ export class OfficeState {
         updateCharacter(ch, dt, this.walkableTiles, this.seats, this.tileMap, this.blockedTiles)
       )
 
-      // Tick bubble timer for waiting bubbles
-      if (ch.bubbleType === 'waiting') {
+      // Tick bubble timer for waiting and speaking bubbles
+      if (ch.bubbleType === 'waiting' || ch.bubbleType === 'speaking') {
         ch.bubbleTimer -= dt
         if (ch.bubbleTimer <= 0) {
           ch.bubbleType = null
           ch.bubbleTimer = 0
+          ch.bubbleText = null
         }
       }
     }

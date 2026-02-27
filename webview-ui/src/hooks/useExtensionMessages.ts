@@ -7,7 +7,7 @@ import { buildDynamicCatalog } from '../office/layout/furnitureCatalog.js'
 import { setFloorSprites } from '../office/floorTiles.js'
 import { setWallSprites } from '../office/wallTiles.js'
 import { setCharacterTemplates } from '../office/sprites/spriteData.js'
-import { vscode } from '../vscodeApi.js'
+import { useBridge } from '../bridge/BridgeContext.js'
 import { playDoneSound, setSoundEnabled } from '../notificationSound.js'
 
 export interface SubagentCharacter {
@@ -35,24 +35,32 @@ export interface FurnitureAsset {
   backgroundTiles?: number
 }
 
+export interface AgentMetaInfo {
+  name: string
+  color: string | null
+  label: string
+  isAgent: boolean
+}
+
 export interface ExtensionMessageState {
   agents: number[]
   selectedAgent: number | null
   agentTools: Record<number, ToolActivity[]>
   agentStatuses: Record<number, string>
+  agentMetas: Record<number, AgentMetaInfo>
   subagentTools: Record<number, Record<string, ToolActivity[]>>
   subagentCharacters: SubagentCharacter[]
   layoutReady: boolean
   loadedAssets?: { catalog: FurnitureAsset[]; sprites: Record<string, string[][]> }
 }
 
-function saveAgentSeats(os: OfficeState): void {
+function saveAgentSeats(os: OfficeState, postMessage: (msg: unknown) => void): void {
   const seats: Record<number, { palette: number; hueShift: number; seatId: string | null }> = {}
   for (const ch of os.characters.values()) {
     if (ch.isSubagent) continue
     seats[ch.id] = { palette: ch.palette, hueShift: ch.hueShift, seatId: ch.seatId }
   }
-  vscode.postMessage({ type: 'saveAgentSeats', seats })
+  postMessage({ type: 'saveAgentSeats', seats })
 }
 
 export function useExtensionMessages(
@@ -60,10 +68,12 @@ export function useExtensionMessages(
   onLayoutLoaded?: (layout: OfficeLayout) => void,
   isEditDirty?: () => boolean,
 ): ExtensionMessageState {
+  const bridge = useBridge()
   const [agents, setAgents] = useState<number[]>([])
   const [selectedAgent, setSelectedAgent] = useState<number | null>(null)
   const [agentTools, setAgentTools] = useState<Record<number, ToolActivity[]>>({})
   const [agentStatuses, setAgentStatuses] = useState<Record<number, string>>({})
+  const [agentMetas, setAgentMetas] = useState<Record<number, AgentMetaInfo>>({})
   const [subagentTools, setSubagentTools] = useState<Record<number, Record<string, ToolActivity[]>>>({})
   const [subagentCharacters, setSubagentCharacters] = useState<SubagentCharacter[]>([])
   const [layoutReady, setLayoutReady] = useState(false)
@@ -76,8 +86,8 @@ export function useExtensionMessages(
     // Buffer agents from existingAgents until layout is loaded
     let pendingAgents: Array<{ id: number; palette?: number; hueShift?: number; seatId?: string }> = []
 
-    const handler = (e: MessageEvent) => {
-      const msg = e.data
+    const handler = (raw: unknown) => {
+      const msg = raw as Record<string, unknown>
       const os = getOfficeState()
 
       if (msg.type === 'layoutLoaded') {
@@ -103,14 +113,14 @@ export function useExtensionMessages(
         layoutReadyRef.current = true
         setLayoutReady(true)
         if (os.characters.size > 0) {
-          saveAgentSeats(os)
+          saveAgentSeats(os, bridge.postMessage)
         }
       } else if (msg.type === 'agentCreated') {
         const id = msg.id as number
         setAgents((prev) => (prev.includes(id) ? prev : [...prev, id]))
         setSelectedAgent(id)
         os.addAgent(id)
-        saveAgentSeats(os)
+        saveAgentSeats(os, bridge.postMessage)
       } else if (msg.type === 'agentClosed') {
         const id = msg.id as number
         setAgents((prev) => prev.filter((a) => a !== id))
@@ -122,6 +132,12 @@ export function useExtensionMessages(
           return next
         })
         setAgentStatuses((prev) => {
+          if (!(id in prev)) return prev
+          const next = { ...prev }
+          delete next[id]
+          return next
+        })
+        setAgentMetas((prev) => {
           if (!(id in prev)) return prev
           const next = { ...prev }
           delete next[id]
@@ -227,6 +243,23 @@ export function useExtensionMessages(
           os.showWaitingBubble(id)
           playDoneSound()
         }
+      } else if (msg.type === 'agentMeta') {
+        const id = msg.id as number
+        const meta: AgentMetaInfo = {
+          name: msg.name as string,
+          color: (msg.color as string | null) ?? null,
+          label: msg.label as string,
+          isAgent: msg.isAgent as boolean,
+        }
+        setAgentMetas((prev) => ({ ...prev, [id]: meta }))
+      } else if (msg.type === 'agentSpeakingBubble') {
+        const id = msg.id as number
+        const text = msg.text as string
+        os.showSpeakingBubble(id, text)
+      } else if (msg.type === 'agentMentionWalk') {
+        const fromId = msg.fromId as number
+        const toId = msg.toId as number
+        os.mentionWalk(fromId, toId)
       } else if (msg.type === 'agentToolPermission') {
         const id = msg.id as number
         setAgentTools((prev) => {
@@ -343,10 +376,10 @@ export function useExtensionMessages(
         }
       }
     }
-    window.addEventListener('message', handler)
-    vscode.postMessage({ type: 'webviewReady' })
-    return () => window.removeEventListener('message', handler)
-  }, [getOfficeState])
+    const unsub = bridge.onMessage(handler)
+    bridge.postMessage({ type: 'webviewReady' })
+    return unsub
+  }, [getOfficeState, bridge])
 
-  return { agents, selectedAgent, agentTools, agentStatuses, subagentTools, subagentCharacters, layoutReady, loadedAssets }
+  return { agents, selectedAgent, agentTools, agentStatuses, agentMetas, subagentTools, subagentCharacters, layoutReady, loadedAssets }
 }

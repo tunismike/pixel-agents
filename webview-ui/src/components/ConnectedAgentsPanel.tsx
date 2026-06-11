@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { AgentMetaInfo } from '../hooks/useExtensionMessages.js'
+import { useBridge } from '../bridge/BridgeContext.js'
+import { AddAgentPanel } from './AddAgentPanel.js'
 
 interface ConnectedAgentsPanelProps {
   agents: number[]
@@ -49,23 +51,44 @@ export function ConnectedAgentsPanel({
   agentStatuses,
   onFocusAgent,
 }: ConnectedAgentsPanelProps) {
+  const bridge = useBridge()
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [hoveredId, setHoveredId] = useState<number | null>(null)
+  const [showAddAgent, setShowAddAgent] = useState(false)
 
-  // Only show if there are agents with metadata (i.e. from AgentChattr)
+  // Only show if in standalone mode (bridge.injectMessage exists = AgentChattr connected)
+  const isStandalone = !!bridge.injectMessage
   const agentsWithMeta = agents.filter((id) => agentMetas[id])
-  if (agentsWithMeta.length === 0) return null
+  if (agentsWithMeta.length === 0 && !isStandalone) return null
 
   return (
     <div style={panelStyle}>
-      <div
-        style={headerStyle}
-        onClick={() => setIsCollapsed((v) => !v)}
-      >
-        <span style={{ fontSize: '20px', color: 'var(--vscode-foreground, rgba(255,255,255,0.8))' }}>
+      <div style={headerStyle}>
+        <span
+          style={{ fontSize: '20px', color: 'var(--vscode-foreground, rgba(255,255,255,0.8))', flex: 1, cursor: 'pointer' }}
+          onClick={() => setIsCollapsed((v) => !v)}
+        >
           Agents ({agentsWithMeta.length})
         </span>
-        <span style={{ fontSize: '18px', color: 'var(--pixel-text-dim, rgba(255,255,255,0.5))' }}>
+        {isStandalone && (
+          <span
+            onClick={() => setShowAddAgent(true)}
+            title="Add agent"
+            style={{
+              fontSize: '20px',
+              color: 'var(--pixel-green)',
+              cursor: 'pointer',
+              padding: '0 4px',
+              lineHeight: 1,
+            }}
+          >
+            +
+          </span>
+        )}
+        <span
+          style={{ fontSize: '18px', color: 'var(--pixel-text-dim, rgba(255,255,255,0.5))', cursor: 'pointer' }}
+          onClick={() => setIsCollapsed((v) => !v)}
+        >
           {isCollapsed ? '\u25B6' : '\u25BC'}
         </span>
       </div>
@@ -132,6 +155,9 @@ export function ConnectedAgentsPanel({
             )
           })}
         </div>
+      )}
+      {showAddAgent && (
+        <AddAgentPanel onClose={() => setShowAddAgent(false)} />
       )}
     </div>
   )

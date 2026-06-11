@@ -24,10 +24,15 @@ export type ConnState = 'disconnected' | 'connecting' | 'connected' | 'error'
  * Fetch the session token from AgentChattr's HTML page.
  * AgentChattr injects `window.__SESSION_TOKEN__="..."` into its index.html,
  * so we can scrape it without manual copy-paste.
+ *
+ * In dev mode, uses the Vite proxy (/chattr-api) to avoid CORS.
+ * In production (served by AgentChattr itself), fetches directly.
  */
 async function fetchTokenFromServer(host: string): Promise<string | null> {
   try {
-    const res = await fetch(`http://${host}/`)
+    // Use Vite proxy in dev to avoid CORS; direct fetch otherwise
+    const url = import.meta.env.DEV ? '/chattr-api/' : `http://${host}/`
+    const res = await fetch(url)
     if (!res.ok) return null
     const html = await res.text()
     const match = html.match(/__SESSION_TOKEN__\s*=\s*"([^"]+)"/)

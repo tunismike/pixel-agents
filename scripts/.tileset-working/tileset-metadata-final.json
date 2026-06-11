@@ -41,7 +41,7 @@
       "footprintH": 2,
       "isDesk": true,
       "colorEditable": true,
-      "discard": true,
+      "discard": false,
       "backgroundTiles": 1,
       "canPlaceOnSurfaces": false,
       "partOfGroup": false,
@@ -81,7 +81,7 @@
       "footprintH": 2,
       "isDesk": true,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "backgroundTiles": 1,
       "canPlaceOnSurfaces": false,
       "partOfGroup": false,
@@ -101,7 +101,7 @@
       "footprintH": 2,
       "isDesk": true,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "backgroundTiles": 1,
       "canPlaceOnSurfaces": false,
       "partOfGroup": false,
@@ -141,11 +141,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": false,
+      "discard": true,
       "backgroundTiles": 1,
       "canPlaceOnSurfaces": false,
       "partOfGroup": false,
-      "groupId": null
+      "groupId": null,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_18",
@@ -160,11 +161,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": false,
+      "discard": true,
       "backgroundTiles": 1,
       "canPlaceOnSurfaces": false,
       "partOfGroup": false,
-      "groupId": null
+      "groupId": null,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_25",
@@ -179,7 +181,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "backgroundTiles": 1,
       "canPlaceOnSurfaces": false,
       "partOfGroup": false,
@@ -198,11 +200,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": false,
+      "discard": true,
       "backgroundTiles": 1,
       "canPlaceOnSurfaces": false,
       "partOfGroup": false,
-      "groupId": null
+      "groupId": null,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_24",
@@ -217,11 +220,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": false,
+      "discard": true,
       "backgroundTiles": 1,
       "canPlaceOnSurfaces": false,
       "partOfGroup": false,
-      "groupId": null
+      "groupId": null,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_26",
@@ -236,7 +240,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "DOOR_WOOD",
       "canPlaceOnSurfaces": false,
@@ -257,12 +261,13 @@
       "footprintH": 4,
       "isDesk": true,
       "colorEditable": true,
-      "discard": false,
+      "discard": true,
       "partOfGroup": true,
       "groupId": "TABLE_LG",
       "canPlaceOnSurfaces": false,
       "backgroundTiles": 1,
-      "orientation": "front"
+      "orientation": "front",
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_27_B_A_A",
@@ -353,7 +358,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": true,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "DOOR_WOOD",
       "canPlaceOnSurfaces": false,
@@ -374,7 +379,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "DOOR_WHITE",
       "canPlaceOnSurfaces": false,
@@ -395,7 +400,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": true,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "DOOR_WOOD",
       "canPlaceOnSurfaces": false,
@@ -416,7 +421,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "DOOR_WHITE",
       "canPlaceOnSurfaces": false,
@@ -475,7 +480,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "DOOR_WHITE",
       "canPlaceOnSurfaces": false,
@@ -865,7 +870,7 @@
       "footprintH": 2,
       "isDesk": true,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": false,
       "groupId": null,
       "canPlaceOnSurfaces": false,
@@ -923,7 +928,7 @@
       "footprintH": 1,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": false,
       "groupId": null,
       "canPlaceOnSurfaces": false,
@@ -1085,7 +1090,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": false,
       "groupId": null,
       "canPlaceOnSurfaces": true,
@@ -1331,7 +1336,7 @@
       "footprintH": 1,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": false,
       "groupId": null,
       "canPlaceOnSurfaces": false,
@@ -1371,7 +1376,7 @@
       "footprintH": 1,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": false,
       "groupId": null,
       "canPlaceOnSurfaces": false,
@@ -1409,7 +1414,7 @@
       "footprintH": 1,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "COMPUTER",
       "canPlaceOnSurfaces": true,
@@ -1448,7 +1453,7 @@
       "footprintH": 1,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "COMPUTER",
       "canPlaceOnSurfaces": true,
@@ -1653,7 +1658,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "FULL_COMPUTER",
       "canPlaceOnSurfaces": true,
@@ -1674,7 +1679,7 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "FULL_COMPUTER",
       "canPlaceOnSurfaces": true,
@@ -3111,7 +3116,7 @@
       "footprintH": 1,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "COMPUTER",
       "canPlaceOnSurfaces": true,
@@ -3315,11 +3320,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": true,
-      "discard": false,
+      "discard": true,
       "partOfGroup": false,
       "groupId": null,
       "canPlaceOnSurfaces": true,
-      "backgroundTiles": 1
+      "backgroundTiles": 1,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_133_1_0",
@@ -3334,7 +3340,7 @@
       "footprintH": 1,
       "isDesk": false,
       "colorEditable": false,
-      "discard": true,
+      "discard": false,
       "partOfGroup": true,
       "groupId": "WHITE_PLANT",
       "canPlaceOnSurfaces": true,
@@ -3791,11 +3797,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": false,
+      "discard": true,
       "partOfGroup": false,
       "groupId": "PLANT",
       "canPlaceOnSurfaces": true,
-      "backgroundTiles": 1
+      "backgroundTiles": 1,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_140",
@@ -3810,11 +3817,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": false,
+      "discard": true,
       "partOfGroup": false,
       "groupId": "WHITE_PLANT",
       "canPlaceOnSurfaces": false,
-      "backgroundTiles": 1
+      "backgroundTiles": 1,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_141",
@@ -3829,11 +3837,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": false,
+      "discard": true,
       "partOfGroup": false,
       "groupId": "WHITE_PLANT",
       "canPlaceOnSurfaces": false,
-      "backgroundTiles": 1
+      "backgroundTiles": 1,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_142",
@@ -3848,11 +3857,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": false,
+      "discard": true,
       "partOfGroup": false,
       "groupId": "WHITE_PLANT",
       "canPlaceOnSurfaces": false,
-      "backgroundTiles": 1
+      "backgroundTiles": 1,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_143",
@@ -3867,11 +3877,12 @@
       "footprintH": 2,
       "isDesk": false,
       "colorEditable": false,
-      "discard": false,
+      "discard": true,
       "partOfGroup": false,
       "groupId": "WHITE_PLANT",
       "canPlaceOnSurfaces": false,
-      "backgroundTiles": 1
+      "backgroundTiles": 1,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_145",
@@ -4532,12 +4543,13 @@
       "footprintH": 1,
       "isDesk": false,
       "canPlaceOnWalls": false,
-      "discard": false,
+      "discard": true,
       "backgroundTiles": 0,
       "canPlaceOnSurfaces": false,
       "partOfGroup": true,
       "groupId": "CUSHIONED_CHAIR_LG",
-      "orientation": "front"
+      "orientation": "front",
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_NEW_109",
@@ -4552,12 +4564,13 @@
       "footprintH": 1,
       "isDesk": false,
       "canPlaceOnWalls": false,
-      "discard": false,
+      "discard": true,
       "backgroundTiles": 0,
       "canPlaceOnSurfaces": false,
       "partOfGroup": true,
       "groupId": "CUSHIONED_CHAIR_LG",
-      "orientation": "back"
+      "orientation": "back",
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_NEW_110",
@@ -4572,12 +4585,13 @@
       "footprintH": 2,
       "isDesk": false,
       "canPlaceOnWalls": false,
-      "discard": false,
+      "discard": true,
       "backgroundTiles": 0,
       "canPlaceOnSurfaces": false,
       "partOfGroup": true,
       "groupId": "CUSHIONED_CHAIR_LG",
-      "orientation": "right"
+      "orientation": "right",
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_NEW_111",
@@ -4592,12 +4606,13 @@
       "footprintH": 2,
       "isDesk": false,
       "canPlaceOnWalls": false,
-      "discard": false,
+      "discard": true,
       "backgroundTiles": 0,
       "canPlaceOnSurfaces": false,
       "partOfGroup": true,
       "groupId": "CUSHIONED_CHAIR_LG",
-      "orientation": "left"
+      "orientation": "left",
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     },
     {
       "id": "ASSET_NEW_112",
@@ -4612,11 +4627,12 @@
       "footprintH": 2,
       "isDesk": true,
       "canPlaceOnWalls": false,
-      "discard": false,
+      "discard": true,
       "backgroundTiles": 1,
       "canPlaceOnSurfaces": false,
       "partOfGroup": false,
-      "groupId": null
+      "groupId": null,
+      "discardReason": "paddedY >= 512 — beyond tileset bounds, asset does not exist"
     }
   ]
 }
